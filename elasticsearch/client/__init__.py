@@ -1343,7 +1343,7 @@ class Elasticsearch(object):
     @query_params('field_statistics', 'fields', 'offsets', 'parent', 'payloads',
         'positions', 'preference', 'realtime', 'routing', 'term_statistics',
         'version', 'version_type')
-    def termvectors(self, index, doc_type, id=None, body=None, params=None):
+    def termvectors(self, index, doc_type, id, body, params):
         """
         Returns information and statistics on terms in the fields of a
         particular document. The document could be stored in the index or
