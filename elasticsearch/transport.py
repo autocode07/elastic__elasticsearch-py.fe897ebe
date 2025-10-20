@@ -130,43 +130,6 @@ class Transport(object):
         self.hosts.append(host)
         self.set_connections(self.hosts)
 
-    def set_connections(self, hosts):
-        """
-        Instantiate all the connections and crate new connection pool to hold
-        them. Tries to identify unchanged hosts and re-use existing
-        :class:`~elasticsearch.Connection` instances.
-
-        :arg hosts: same as `__init__`
-        """
-        # construct the connections
-        def _create_connection(host):
-            # if this is not the initial setup look at the existing connection
-            # options and identify connections that haven't changed and can be
-            # kept around.
-            if hasattr(self, 'connection_pool'):
-                for (connection, old_host) in self.connection_pool.connection_opts:
-                    if old_host == host:
-                        return connection
-
-            # previously unseen params, create new connection
-            kwargs = self.kwargs.copy()
-            kwargs.update(host)
-
-            if 'scheme' in host and host['scheme'] != self.connection_class.transport_schema:
-                raise ImproperlyConfigured(
-                    'Scheme specified in connection (%s) is not the same as the connection class (%s) specifies (%s).' % (
-                        host['scheme'], self.connection_class.__name__, self.connection_class.transport_schema
-                ))
-            return self.connection_class(**kwargs)
-        connections = map(_create_connection, hosts)
-
-        connections = list(zip(connections, hosts))
-        if len(connections) == 1:
-            self.connection_pool = DummyConnectionPool(connections)
-        else:
-            # pass the hosts dicts to the connection pool to optionally extract parameters from
-            self.connection_pool = self.connection_pool_class(connections, **self.kwargs)
-
     def get_connection(self):
         """
         Retreive a :class:`~elasticsearch.Connection` instance from the
@@ -214,19 +177,6 @@ class Transport(object):
             raise
 
         return list(node_info['nodes'].values())
-
-    def _get_host_info(self, host_info):
-        host = {}
-        address = host_info.get('http', {}).get('publish_address')
-
-        # malformed or no address given
-        if not address or ':' not in address:
-            return None
-
-        host['host'], host['port'] = address.rsplit(':', 1)
-        host['port'] = int(host['port'])
-
-        return self.host_info_callback(host_info, host)
 
     def sniff_hosts(self, initial=False):
         """
@@ -347,9 +297,3 @@ class Transport(object):
                 if data:
                     data = self.deserializer.loads(data, headers.get('content-type'))
                 return data
-
-    def close(self):
-        """
-        Explcitly closes connections
-        """
-        self.connection_pool.close()
