@@ -965,6 +965,11 @@ class Elasticsearch(object):
         'lowercase_expanded_terms', 'parent', 'preference', 'q', 'routing',
         'stored_fields')
     def explain(self, index, doc_type, id, body=None, params=None):
+        for param in (index, doc_type, id):
+            if param in SKIP_IN_PATH:
+                raise ValueError("Empty value passed for a required argument.")
+        return self.transport.perform_request('GET', _make_path(index,
+            doc_type, id, '_explain'), params=params, body=body)
         """
         The explain api computes a score explanation for a query and a specific
         document. This can give useful feedback whether a document matches or
@@ -999,11 +1004,6 @@ class Elasticsearch(object):
         :arg stored_fields: A comma-separated list of stored fields to return in
             the response
         """
-        for param in (index, doc_type, id):
-            if param in SKIP_IN_PATH:
-                raise ValueError("Empty value passed for a required argument.")
-        return self.transport.perform_request('GET', _make_path(index,
-            doc_type, id, '_explain'), params=params, body=body)
 
     @query_params('scroll')
     def scroll(self, scroll_id=None, body=None, params=None):
