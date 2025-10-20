@@ -15,7 +15,7 @@ from .base import Connection
 from ..exceptions import ConnectionError, ImproperlyConfigured, ConnectionTimeout, SSLError
 from ..compat import urlencode
 
-class Urllib3HttpConnection(Connection):
+class Urllib3HttpConnection():
     """
     Default connection class using the `urllib3` library and the http protocol.
 
