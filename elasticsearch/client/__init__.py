@@ -260,46 +260,6 @@ class Elasticsearch(object):
         return self.transport.perform_request('PUT', _make_path(index, doc_type,
             id, '_create'), params=params, body=body)
 
-    @query_params('op_type', 'parent', 'pipeline', 'refresh', 'routing',
-        'timeout', 'timestamp', 'ttl', 'version', 'version_type',
-        'wait_for_active_shards')
-    def index(self, index, doc_type, body, id=None, params=None):
-        """
-        Adds or updates a typed JSON document in a specific index, making it searchable.
-        `<http://www.elastic.co/guide/en/elasticsearch/reference/current/docs-index_.html>`_
-
-        :arg index: The name of the index
-        :arg doc_type: The type of the document
-        :arg body: The document
-        :arg id: Document ID
-        :arg op_type: Explicit operation type, default 'index', valid choices
-            are: 'index', 'create'
-        :arg parent: ID of the parent document
-        :arg pipeline: The pipeline id to preprocess incoming documents with
-        :arg refresh: If `true` then refresh the affected shards to make this
-            operation visible to search, if `wait_for` then wait for a refresh
-            to make this operation visible to search, if `false` (the default)
-            then do nothing with refreshes., valid choices are: u'true',
-            u'false', u'wait_for'
-        :arg routing: Specific routing value
-        :arg timeout: Explicit operation timeout
-        :arg timestamp: Explicit timestamp for the document
-        :arg ttl: Expiration time for the document
-        :arg version: Explicit version number for concurrency control
-        :arg version_type: Specific version type, valid choices are: 'internal',
-            'external', 'external_gte', 'force'
-        :arg wait_for_active_shards: Sets the number of shard copies that must
-            be active before proceeding with the index operation. Defaults to 1,
-            meaning the primary shard only. Set to `all` for all shard copies,
-            otherwise set to any non-negative value less than or equal to the
-            total number of copies for the shard (number of replicas + 1)
-        """
-        for param in (index, doc_type, body):
-            if param in SKIP_IN_PATH:
-                raise ValueError("Empty value passed for a required argument.")
-        return self.transport.perform_request('POST' if id in SKIP_IN_PATH else 'PUT',
-            _make_path(index, doc_type, id), params=params, body=body)
-
     @query_params('_source', '_source_exclude', '_source_include', 'parent',
         'preference', 'realtime', 'refresh', 'routing', 'stored_fields',
         'version', 'version_type')
@@ -739,37 +699,6 @@ class Elasticsearch(object):
         return self.transport.perform_request('POST', _make_path(index,
             doc_type, '_update_by_query'), params=params, body=body)
 
-    @query_params('refresh', 'requests_per_second', 'slices', 'timeout',
-        'wait_for_active_shards', 'wait_for_completion')
-    def reindex(self, body, params=None):
-        """
-        Reindex all documents from one index to another.
-        `<https://www.elastic.co/guide/en/elasticsearch/reference/current/docs-reindex.html>`_
-
-        :arg body: The search definition using the Query DSL and the prototype
-            for the index request.
-        :arg refresh: Should the effected indexes be refreshed?
-        :arg requests_per_second: The throttle to set on this request in sub-
-            requests per second. -1 means set no throttle as does "unlimited"
-            which is the only non-float this accepts., default 0
-        :arg slices: The number of slices this task should be divided into.
-            Defaults to 1 meaning the task isn't sliced into subtasks., default
-            1
-        :arg timeout: Time each individual bulk request should wait for shards
-            that are unavailable., default '1m'
-        :arg wait_for_active_shards: Sets the number of shard copies that must
-            be active before proceeding with the reindex operation. Defaults to
-            1, meaning the primary shard only. Set to `all` for all shard
-            copies, otherwise set to any non-negative value less than or equal
-            to the total number of copies for the shard (number of replicas + 1)
-        :arg wait_for_completion: Should the request should block until the
-            reindex is complete., default True
-        """
-        if body in SKIP_IN_PATH:
-            raise ValueError("Empty value passed for a required argument 'body'.")
-        return self.transport.perform_request('POST', '/_reindex',
-            params=params, body=body)
-
     @query_params('requests_per_second')
     def reindex_rethrottle(self, task_id=None, params=None):
         """
@@ -1024,27 +953,6 @@ class Elasticsearch(object):
             params['scroll_id'] = scroll_id
 
         return self.transport.perform_request('GET', '/_search/scroll',
-            params=params, body=body)
-
-    @query_params()
-    def clear_scroll(self, scroll_id=None, body=None, params=None):
-        """
-        Clear the scroll request created by specifying the scroll parameter to
-        search.
-        `<http://www.elastic.co/guide/en/elasticsearch/reference/current/search-request-scroll.html>`_
-
-        :arg scroll_id: A comma-separated list of scroll IDs to clear
-        :arg body: A comma-separated list of scroll IDs to clear if none was
-            specified via the scroll_id parameter
-        """
-        if scroll_id in SKIP_IN_PATH and body in SKIP_IN_PATH:
-            raise ValueError("You need to supply scroll_id or body.")
-        elif scroll_id and not body:
-            body = {'scroll_id':[scroll_id]}
-        elif scroll_id:
-            params['scroll_id'] = scroll_id
-
-        return self.transport.perform_request('DELETE', '/_search/scroll',
             params=params, body=body)
 
     @query_params('parent', 'refresh', 'routing', 'timeout', 'version',
@@ -1453,36 +1361,6 @@ class Elasticsearch(object):
                 raise ValueError("Empty value passed for a required argument.")
         return self.transport.perform_request('PUT', _make_path('_scripts',
             lang, id), params=params, body=body)
-
-    @query_params()
-    def get_script(self, lang, id, params=None):
-        """
-        Retrieve a script from the API.
-        `<http://www.elastic.co/guide/en/elasticsearch/reference/current/modules-scripting.html>`_
-
-        :arg lang: Script language
-        :arg id: Script ID
-        """
-        for param in (lang, id):
-            if param in SKIP_IN_PATH:
-                raise ValueError("Empty value passed for a required argument.")
-        return self.transport.perform_request('GET', _make_path('_scripts',
-            lang, id), params=params)
-
-    @query_params()
-    def delete_script(self, lang, id, params=None):
-        """
-        Remove a stored script from elasticsearch.
-        `<http://www.elastic.co/guide/en/elasticsearch/reference/current/modules-scripting.html>`_
-
-        :arg lang: Script language
-        :arg id: Script ID
-        """
-        for param in (lang, id):
-            if param in SKIP_IN_PATH:
-                raise ValueError("Empty value passed for a required argument.")
-        return self.transport.perform_request('DELETE',
-            _make_path('_scripts', lang, id), params=params)
 
     @query_params()
     def put_template(self, id, body, params=None):
