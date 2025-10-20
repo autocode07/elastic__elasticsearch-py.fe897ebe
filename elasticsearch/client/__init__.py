@@ -1127,6 +1127,8 @@ class Elasticsearch(object):
 
     @query_params('_source', '_source_exclude', '_source_include', 'fields',
         'pipeline', 'refresh', 'routing', 'timeout', 'wait_for_active_shards')
+    @query_params('_source', '_source_exclude', '_source_include', 'fields',
+        'pipeline', 'refresh', 'routing', 'timeout', 'wait_for_active_shards')
     def bulk(self, body, index=None, doc_type=None, params=None):
         """
         Perform many index/delete operations in a single API call.
