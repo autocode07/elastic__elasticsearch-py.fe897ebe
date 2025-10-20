@@ -254,9 +254,6 @@ class Elasticsearch(object):
             otherwise set to any non-negative value less than or equal to the
             total number of copies for the shard (number of replicas + 1)
         """
-        for param in (index, doc_type, id, body):
-            if param in SKIP_IN_PATH:
-                raise ValueError("Empty value passed for a required argument.")
         return self.transport.perform_request('PUT', _make_path(index, doc_type,
             id, '_create'), params=params, body=body)
 
